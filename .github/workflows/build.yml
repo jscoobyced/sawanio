@@ -21,7 +21,7 @@ jobs:
         node-version: [26.x]
     steps:
       - name: Checkout
-        uses: actions/checkout@7
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -34,7 +34,7 @@ jobs:
         run: npm install -g pnpm@latest-11
 
       - name: Building app
-        run: pnpm --dir src/website
+        run: pnpm --dir src/website install
 
       - name: Components testing
         run: pnpm --dir src/website component:headless
@@ -63,7 +63,7 @@ jobs:
         run: npm install -g pnpm@latest-11
 
       - name: Building app
-        run: pnpm --dir src/website
+        run: pnpm --dir src/website install
 
       - name: Check for Lint errors
         run: pnpm --dir src/website lint
