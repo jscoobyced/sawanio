@@ -1,6 +1,6 @@
 'use client'
 // BiorythmGraph.tsx
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 // Define the biorythm cycle lengths (in days)
 const CYCLE_LENGTHS = {
@@ -33,6 +33,131 @@ interface BiorythmGraphProps {
   days: number
 }
 
+// Calculate biorythm values (pure — no component dependencies)
+const calculateBiorythm = (
+  birthDate: Date,
+  startDate: Date,
+  days: number
+): BiorythmData[] => {
+  const result: BiorythmData[] = []
+  const shiftGraph = 3
+
+  for (let i = 0; i < days; i++) {
+    const currentDate = new Date(startDate)
+    currentDate.setDate(currentDate.getDate() + i - shiftGraph)
+
+    // Calculate days since birth
+    const timeDiff = currentDate.getTime() - birthDate.getTime()
+    const daysSinceBirth = Math.floor(timeDiff / (1000 * 60 * 60 * 24))
+
+    // Calculate biorythm values
+    const physical = Math.sin(
+      (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.physical
+    )
+    const emotional = Math.sin(
+      (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.emotional
+    )
+    const intellectual = Math.sin(
+      (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.intellectual
+    )
+
+    result.push({
+      date: currentDate,
+      physical,
+      emotional,
+      intellectual,
+    })
+  }
+
+  return result
+}
+
+// Draw the graph (pure — no component dependencies)
+const drawGraph = (ctx: CanvasRenderingContext2D, data: BiorythmData[]) => {
+  const canvas = ctx.canvas
+  const width = canvas.width
+  const height = canvas.height
+
+  // Clear canvas
+  ctx.clearRect(0, 0, width, height)
+
+  // Draw grid
+  ctx.strokeStyle = '#e0e0e0'
+  ctx.lineWidth = 1
+
+  const maxHeight = 12
+
+  // Horizontal lines
+  for (let i = 0; i <= maxHeight; i++) {
+    const y = (i * height) / maxHeight
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(width, y)
+    ctx.stroke()
+
+    // Draw labels
+    ctx.fillStyle = '#666'
+    ctx.font = '12px sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText(((maxHeight / 2 - i) * 20).toString(), 30, y + 4)
+  }
+
+  // Vertical lines
+  const dayStep = Math.ceil(data.length / 10)
+  for (let i = 0; i < data.length; i += dayStep) {
+    const x = (i / data.length) * width
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, height)
+    ctx.stroke()
+
+    // Draw date labels
+    const date = data[i].date
+    ctx.fillStyle = '#666'
+    ctx.font = '10px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(`${date.getMonth() + 1}/${date.getDate()}`, x, height - 10)
+  }
+
+  // Draw center line
+  ctx.strokeStyle = '#999'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(0, height / 2)
+  ctx.lineTo(width, height / 2)
+  ctx.stroke()
+
+  // Draw biorythm curves
+  const drawCurve = (
+    data: BiorythmData[],
+    color: string,
+    type: BiorythmType
+  ) => {
+    ctx.beginPath()
+    ctx.strokeStyle = color
+    ctx.lineWidth = 2
+
+    data.forEach((point, index) => {
+      const x = (index / (data.length - 1)) * width
+      // Invert Y-axis to make positive values above center
+      const y = height / 2 - (point[type] * height) / 2.4
+
+      if (index === 0) {
+        ctx.moveTo(x, y)
+      } else {
+        ctx.lineTo(x, y)
+      }
+    })
+
+    ctx.stroke()
+  }
+
+  // Draw all three curves
+  drawCurve(data, CYCLE_COLORS.physical, 'physical')
+  drawCurve(data, CYCLE_COLORS.emotional, 'emotional')
+  drawCurve(data, CYCLE_COLORS.intellectual, 'intellectual')
+}
+
 // Main component
 const BiorythmGraph: React.FC<BiorythmGraphProps> = ({
   birthDate,
@@ -40,140 +165,15 @@ const BiorythmGraph: React.FC<BiorythmGraphProps> = ({
   days,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [data, setData] = useState<BiorythmData[]>([])
 
-  // Calculate biorythm values
-  const calculateBiorythm = (
-    birthDate: Date,
-    startDate: Date,
-    days: number
-  ): BiorythmData[] => {
-    const result: BiorythmData[] = []
-    const shiftGraph = 3
+  // Data is derived from props, so compute it during render
+  // instead of storing it in state.
+  const data = useMemo(
+    () => calculateBiorythm(birthDate, startDate, days),
+    [birthDate, startDate, days]
+  )
 
-    for (let i = 0; i < days; i++) {
-      const currentDate = new Date(startDate)
-      currentDate.setDate(currentDate.getDate() + i - shiftGraph)
-
-      // Calculate days since birth
-      const timeDiff = currentDate.getTime() - birthDate.getTime()
-      const daysSinceBirth = Math.floor(timeDiff / (1000 * 60 * 60 * 24))
-
-      // Calculate biorythm values
-      const physical = Math.sin(
-        (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.physical
-      )
-      const emotional = Math.sin(
-        (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.emotional
-      )
-      const intellectual = Math.sin(
-        (2 * Math.PI * daysSinceBirth) / CYCLE_LENGTHS.intellectual
-      )
-
-      result.push({
-        date: currentDate,
-        physical,
-        emotional,
-        intellectual,
-      })
-    }
-
-    return result
-  }
-
-  // Draw the graph
-  const drawGraph = (ctx: CanvasRenderingContext2D, data: BiorythmData[]) => {
-    const canvas = ctx.canvas
-    const width = canvas.width
-    const height = canvas.height
-
-    // Clear canvas
-    ctx.clearRect(0, 0, width, height)
-
-    // Draw grid
-    ctx.strokeStyle = '#e0e0e0'
-    ctx.lineWidth = 1
-
-    const maxHeight = 12
-
-    // Horizontal lines
-    for (let i = 0; i <= maxHeight; i++) {
-      const y = (i * height) / maxHeight
-      ctx.beginPath()
-      ctx.moveTo(0, y)
-      ctx.lineTo(width, y)
-      ctx.stroke()
-
-      // Draw labels
-      ctx.fillStyle = '#666'
-      ctx.font = '12px sans-serif'
-      ctx.textAlign = 'right'
-      ctx.fillText(((maxHeight / 2 - i) * 20).toString(), 30, y + 4)
-    }
-
-    // Vertical lines
-    const dayStep = Math.ceil(data.length / 10)
-    for (let i = 0; i < data.length; i += dayStep) {
-      const x = (i / data.length) * width
-      ctx.beginPath()
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x, height)
-      ctx.stroke()
-
-      // Draw date labels
-      const date = data[i].date
-      ctx.fillStyle = '#666'
-      ctx.font = '10px sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText(`${date.getMonth() + 1}/${date.getDate()}`, x, height - 10)
-    }
-
-    // Draw center line
-    ctx.strokeStyle = '#999'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(0, height / 2)
-    ctx.lineTo(width, height / 2)
-    ctx.stroke()
-
-    // Draw biorythm curves
-    const drawCurve = (
-      data: BiorythmData[],
-      color: string,
-      type: BiorythmType
-    ) => {
-      ctx.beginPath()
-      ctx.strokeStyle = color
-      ctx.lineWidth = 2
-
-      data.forEach((point, index) => {
-        const x = (index / (data.length - 1)) * width
-        // Invert Y-axis to make positive values above center
-        const y = height / 2 - (point[type] * height) / 2.4
-
-        if (index === 0) {
-          ctx.moveTo(x, y)
-        } else {
-          ctx.lineTo(x, y)
-        }
-      })
-
-      ctx.stroke()
-    }
-
-    // Draw all three curves
-    drawCurve(data, CYCLE_COLORS.physical, 'physical')
-    drawCurve(data, CYCLE_COLORS.emotional, 'emotional')
-    drawCurve(data, CYCLE_COLORS.intellectual, 'intellectual')
-  }
-
-  // Update data when props change
-  useEffect(() => {
-    const calculatedData = calculateBiorythm(birthDate, startDate, days)
-    setData(calculatedData)
-  }, [birthDate, startDate, days])
-
-  // Draw graph when data changes
+  // Draw the graph when data changes
   useEffect(() => {
     if (canvasRef.current) {
       const ctx = canvasRef.current.getContext('2d')
@@ -252,7 +252,8 @@ const BiorythmGenerator: React.FC = () => {
             </li>
             <li>
               <strong>
-                <span className="text-intellectual-color">Intellectual</span>:{' '}
+                <span className="text-intellectual-color">Intellectual</span>
+                :{' '}
               </strong>
               33-day cycle - affects mental clarity, analytical ability, and
               learning

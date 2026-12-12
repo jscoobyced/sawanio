@@ -8,28 +8,28 @@
     "e2e:headless": "start-server-and-test dev http://localhost:3000 \"cypress run --e2e\"",
     "component": "cypress open --component",
     "component:headless": "cypress run --component",
-    "lint": "next lint"
+    "lint": "eslint . --ext .ts,.tsx"
   },
   "dependencies": {
-    "next": "^15.5.9",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "sharp": "^0.34.4"
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.15",
-    "@types/node": "^24.8.1",
-    "@types/react": "^19.2.2",
-    "@types/react-dom": "^19.2.2",
-    "@typescript-eslint/eslint-plugin": "^8.46.1",
-    "@typescript-eslint/parser": "^8.46.1",
-    "cypress": "^15.5.0",
-    "eslint": "^9.38.0",
-    "eslint-config-next": "^15.5.6",
-    "eslint-config-prettier": "^10.1.8",
-    "postcss": "^8.5.6",
-    "start-server-and-test": "^2.1.2",
-    "tailwindcss": "^4.1.15",
-    "typescript": "^5.9.3"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "cypress": "^16.5.1",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.5.1",
+    "eslint-config-prettier": "^10.2.0",
+    "postcss": "^8.5.34",
+    "start-server-and-test": "^3.0.13",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
   }
 }

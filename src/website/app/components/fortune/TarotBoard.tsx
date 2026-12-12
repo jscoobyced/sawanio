@@ -1,57 +1,54 @@
 'use client'
 
-import { JSX, useEffect, useState } from 'react'
+import { useState } from 'react'
 import getCardProps from '../../actions/fortune/CardPropsProvider'
 import CardItem from './CardItem'
 import { CardProps } from '../../models/Card'
 
 const TarotBoard = () => {
-  const [cardItems, setCardItems] = useState([] as JSX.Element[])
-  const [cardProps, setCardProps] = useState(getCardProps(4))
+  const [cardProps, setCardProps] = useState<CardProps[]>(() => getCardProps(4))
 
-  useEffect(() => {
-    const clickCard = (cardIndex: number) => {
-      const lastVisibleIndex = cardProps.findLast((cardProp) => {
-        return cardProp.isVisible
-      })?.index
-      const _cardProps: CardProps[] = []
-      if (lastVisibleIndex === cardProps.length - 1) {
-        getCardProps(4).forEach((cardProp) => {
-          _cardProps.push(cardProp)
-        })
-      } else {
-        cardProps.forEach((cardProp, index) => {
-          const card: CardProps = { ...cardProp }
-          if (index <= cardIndex) {
-            card.isVisible = true
-          }
-          card.canClick =
-            cardIndex === cardProps.length - 1 ||
-            (index === cardIndex + 1 && index < cardProps.length)
-          _cardProps.push(card)
-        })
-      }
-      setCardProps(_cardProps)
+  const clickCard = (cardIndex: number) => {
+    const lastVisibleIndex = cardProps.findLast((cardProp) => {
+      return cardProp.isVisible
+    })?.index
+    const _cardProps: CardProps[] = []
+    if (lastVisibleIndex === cardProps.length - 1) {
+      getCardProps(4).forEach((cardProp) => {
+        _cardProps.push(cardProp)
+      })
+    } else {
+      cardProps.forEach((cardProp, index) => {
+        const card: CardProps = { ...cardProp }
+        if (index <= cardIndex) {
+          card.isVisible = true
+        }
+        card.canClick =
+          cardIndex === cardProps.length - 1 ||
+          (index === cardIndex + 1 && index < cardProps.length)
+        _cardProps.push(card)
+      })
     }
-    const _cardItems = cardProps.map((card) => {
-      return (
-        <CardItem
-          key={card.index}
-          index={card.index}
-          size={card.size}
-          card={card.card}
-          cardText={card.cardText}
-          cardName={card.cardName}
-          isReversed={card.isReversed}
-          title={card.title}
-          canClick={card.canClick}
-          click={() => clickCard(card.index)}
-          isVisible={card.isVisible}
-        />
-      )
-    })
-    setCardItems(_cardItems)
-  }, [cardProps])
+    setCardProps(_cardProps)
+  }
+
+  const cardItems = cardProps.map((card) => {
+    return (
+      <CardItem
+        key={card.index}
+        index={card.index}
+        size={card.size}
+        card={card.card}
+        cardText={card.cardText}
+        cardName={card.cardName}
+        isReversed={card.isReversed}
+        title={card.title}
+        canClick={card.canClick}
+        click={() => clickCard(card.index)}
+        isVisible={card.isVisible}
+      />
+    )
+  })
 
   return (
     <>
