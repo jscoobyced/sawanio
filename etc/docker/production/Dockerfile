@@ -7,6 +7,7 @@ RUN apk add --no-cache libc6-compat git
 WORKDIR /app
 
 COPY --link src/website/package.json src/website/pnpm-lock.yaml src/website/pnpm-workspace.yaml .git ./
+RUN npm install -g npm@latest
 RUN npm install -g pnpm@latest-11
 RUN echo "GIT_TAG=$(git describe --tags --abbrev=0)" >> .env
 RUN pnpm install
@@ -16,6 +17,8 @@ WORKDIR /app
 COPY --from=deps --link /app/node_modules ./node_modules
 COPY --link  src/website/. .
 COPY --from=deps --link /app/.env ./
+RUN npm install -g npm@latest
+RUN npm install -g pnpm@latest-11
 RUN pnpm build
 
 FROM base AS runner
