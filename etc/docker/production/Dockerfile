@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 
 FROM base AS deps
 RUN apk upgrade --scripts=no apk-tools
@@ -6,16 +6,17 @@ RUN apk add --no-cache libc6-compat git
 
 WORKDIR /app
 
-COPY --link src/website/package.json src/website/yarn.lock .git ./
+COPY --link src/website/package.json src/website/pnpm-lock.yaml src/website/pnpm-workspace.yaml .git ./
+RUN npm install -g pnpm@latest-11
 RUN echo "GIT_TAG=$(git describe --tags --abbrev=0)" >> .env
-RUN yarn --frozen-lockfile
+RUN pnpm install
 
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps --link /app/node_modules ./node_modules
 COPY --link  src/website/. .
 COPY --from=deps --link /app/.env ./
-RUN yarn build
+RUN pnpm build
 
 FROM base AS runner
 WORKDIR /app

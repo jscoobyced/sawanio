@@ -2,6 +2,7 @@
 
 cd /app
 
-yarn
-yarn next telemetry disable
-yarn dev
+pnpm install -g pnpm@latest-11
+pnpm install
+pnpm next telemetry disable
+pnpm dev
